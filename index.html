@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Afterglow Drift</title>
+    <meta name="description" content="A 3D light-trail survival game set in a neon city at night." />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600&family=Michroma&display=swap"
+    />
+    <link rel="stylesheet" href="/src/styles/main.css" />
+  </head>
+  <body>
+    <canvas id="gl" aria-label="Game view"></canvas>
+
+    <section id="title">
+      <div>
+        <h1>Afterglow Drift</h1>
+        <p>
+          Your glider paints a ribbon of light across the flooded city. Ride up the curved walls, dive back down, and
+          don’t touch a ribbon. Be the last one glowing.
+        </p>
+      </div>
+      <div>
+        <div class="crafts" id="crafts" role="group" aria-label="Choose a glider"></div>
+        <p id="blurb"></p>
+        <div class="row">
+          <button class="go" id="start" disabled>Loading the city…</button
+          ><button id="snd" aria-pressed="true">Sound on</button><span id="best"></span>
+        </div>
+        <p class="keys" id="keys">
+          <b>← →</b> or <b>A D</b> steer &nbsp; <b>↑</b> or <b>Shift</b> boost &nbsp; <b>Space</b> phase through ribbons
+          &nbsp; <b>C</b> camera &nbsp; <b>P</b> pause &nbsp; <b>M</b> sound
+        </p>
+      </div>
+    </section>
+
+    <section id="hud" hidden>
+      <div class="tl"><span id="heat">Heat 1</span><strong id="score">0</strong><span id="lives"></span></div>
+      <div class="tr">
+        <button id="pz">Pause</button>
+        <div id="pips"></div>
+        <canvas id="map" width="300" height="300" aria-label="Arena map"></canvas>
+      </div>
+      <div id="msg" role="status"></div>
+      <div id="sub"></div>
+      <div class="bc">
+        <div id="bar"><i></i><u></u></div>
+        <span id="barl">Charge</span>
+      </div>
+      <div id="touch" hidden>
+        <button id="tl" aria-label="Steer left">‹</button><button id="tr" aria-label="Steer right">›</button
+        ><button id="tp">Phase</button><button id="tb">Boost</button>
+      </div>
+    </section>
+    <section id="panel" hidden>
+      <h2 id="ph"></h2>
+      <p id="pp"></p>
+      <div class="row"><button class="go" id="pa"></button><button id="pb">Change glider</button></div>
+    </section>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
