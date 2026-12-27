@@ -1,9 +1,14 @@
 import { sound } from './audio/sound.js';
+import { SPECIAL } from './config.js';
 import { clamp } from './core/math.js';
 import { state } from './core/state.js';
 import { updateFireflies } from './entities/fireflies.js';
 import { updateGliderVisuals } from './entities/glider.js';
+import { updateObstacles } from './entities/obstacles.js';
+import { loadRiders } from './entities/riderMesh.js';
 import { updateParticles } from './entities/particles.js';
+import { updateShockwave } from './entities/shockwave.js';
+import { usePlayerSpecial } from './game/abilities.js';
 import { startHeat, tickCountdown, tickIntermission } from './game/flow.js';
 import { simulate } from './game/simulation.js';
 import { updateCamera } from './render/camera.js';
@@ -12,6 +17,7 @@ import { adaptQuality, resize, tickUniforms, updateBeat } from './render/rendere
 import { mainAction, setUpControls } from './ui/controls.js';
 import { updateHud } from './ui/hud.js';
 import { readGamepad } from './ui/input.js';
+import { updateSplash } from './ui/splash.js';
 import { createWorld } from './world/index.js';
 
 const MAX_FRAME_TIME = 0.05;
@@ -32,7 +38,9 @@ function updateGame(dt) {
     tickCountdown(dt);
     return;
   }
-  const scaled = dt * state.timeScale;
+  const focused = state.focus > 0;
+  state.focus = Math.max(0, state.focus - dt);
+  const scaled = dt * state.timeScale * (focused ? SPECIAL.focusScale : 1);
   const steps = Math.ceil(scaled / MAX_STEP);
   for (let i = 0; i < steps; i++) simulate(scaled / steps);
   updateMusic();
@@ -41,8 +49,11 @@ function updateGame(dt) {
 
 function updateVisuals(dt) {
   state.gliders.forEach((glider) => updateGliderVisuals(glider, dt));
+  updateObstacles();
   updateFireflies(state.gliders.length > 0);
   updateParticles(dt);
+  updateShockwave();
+  updateSplash(dt);
   updateCamera(dt);
   updateBeat();
 }
@@ -54,6 +65,7 @@ function advance(dt) {
   if (running) updateGame(dt);
   if (!state.paused) updateVisuals(dt);
   updateHud(dt);
+  sound.update();
 
   const player = state.gliders[0];
   sound.engine(player?.alive && !state.paused && state.mode === 'play' ? player.speed : null);
@@ -68,11 +80,12 @@ function loop(time) {
   const elapsed = (time - lastTime) / 1000;
   lastTime = time;
   adaptQuality(elapsed);
-  readGamepad(mainAction);
+  readGamepad(mainAction, usePlayerSpecial);
   advance(clamp(elapsed, 0, MAX_FRAME_TIME));
   renderFrame();
 }
 
+await loadRiders();
 createWorld();
 resize();
 setUpControls();
@@ -89,6 +102,11 @@ if (import.meta.env.DEV) {
     },
     autopilot(on) {
       state.autopilot = on;
+    },
+    /** Fill the meter and use the rider's special ability. */
+    special() {
+      state.special = SPECIAL.max;
+      usePlayerSpecial();
     },
     stop() {
       looping = false;

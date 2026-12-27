@@ -1,15 +1,17 @@
-import { CHARGE, CLOSING, FLIGHT, RIM_DISTANCE, SCORE, TRAIL } from '../config.js';
+import { ABILITIES, CHARGE, CLOSING, FLIGHT, RIM_DISTANCE, SCORE, SPECIAL, TRAIL } from '../config.js';
 import { sound } from '../audio/sound.js';
 import { slopeAt, travel } from '../core/arena.js';
 import { clamp, lerp, random, smoothing } from '../core/math.js';
+import { nearestObstacle } from '../core/obstacles.js';
 import { state } from '../core/state.js';
 import { fireflies, placeFirefly } from '../entities/fireflies.js';
 import { emitSpark } from '../entities/particles.js';
 import { arenaUniforms, gliderColors } from '../render/materials.js';
 import { showNotice } from '../ui/hud.js';
 import { input } from '../ui/input.js';
+import { updateAbilities } from './abilities.js';
 import { eliminate } from './flow.js';
-import { OWN_TRAIL_SKIP, steerRival } from './rivals.js';
+import { GLIDER_SIZE, OWN_TRAIL_SKIP, steerRival } from './rivals.js';
 
 /** One small step of the game. All positions are map coordinates. */
 
@@ -59,18 +61,25 @@ function moveGlider(glider, dt) {
   }
 
   const { craft } = glider;
+  const dashing = glider.dashTime > 0;
+  const drowsy = glider.drowsyTime > 0;
   glider.turn = lerp(glider.turn, glider.steer, smoothing(11, dt));
-  const boosting = glider.boosting && glider.charge > 0;
+  const boosting = glider.boosting && glider.charge > 0 && !dashing && !drowsy;
   glider.charge = boosting
     ? Math.max(0, glider.charge - CHARGE.boostDrain * dt)
     : Math.min(CHARGE.max, glider.charge + CHARGE.regen * dt);
 
   const cruise = FLIGHT.baseSpeed + Math.min(state.heat, 10) * FLIGHT.speedPerHeat;
   const boost = boosting ? 1 + (FLIGHT.boostMultiplier - 1) * craft.boost : 1;
-  glider.speed = lerp(glider.speed, cruise * boost * (glider.isPlayer ? 1 : 0.97), smoothing(4, dt));
+  const effect = dashing ? ABILITIES.threadcutter.speed : drowsy ? ABILITIES.lullaby.speed : 1;
+  glider.speed = lerp(
+    glider.speed,
+    cruise * boost * effect * (glider.isPlayer ? 1 : 0.97),
+    smoothing(dashing ? 9 : 4, dt),
+  );
   glider.phaseTime = Math.max(0, glider.phaseTime - dt);
 
-  const turned = glider.turn * craft.turn * (boosting ? 0.86 : 1) * dt;
+  const turned = glider.turn * craft.turn * (boosting ? 0.86 : 1) * (drowsy ? ABILITIES.lullaby.turn : 1) * dt;
   glider.heading += turned;
   glider.windup = (glider.windup + turned) * Math.exp(-dt * 0.35);
   applyWallForces(glider, dt);
@@ -87,7 +96,7 @@ function moveGlider(glider, dt) {
   glider.nose = travel(glider.x, glider.z, glider.heading, FLIGHT.noseOffset);
 
   growTrail(glider, Math.hypot(glider.x - startX, glider.z - startZ));
-  if (boosting && Math.random() < 0.7) {
+  if ((boosting || dashing) && Math.random() < 0.7) {
     const sin = Math.sin(glider.heading);
     const cos = Math.cos(glider.heading);
     emitSpark(
@@ -130,7 +139,9 @@ function distanceToSegment(x, z, ax, az, bx, bz) {
   return Math.hypot(ax + ex * along - x, az + ez * along - z);
 }
 
-/** Check a glider against one ribbon: did it cross, and how close is it? */
+/**
+ * Check a glider against one ribbon: did it cross, and how close is it?
+ */
 function checkRibbon(glider, owner) {
   const { trail } = owner;
   const own = owner === glider;
@@ -163,22 +174,29 @@ function findCrashes() {
       crashed.add(glider);
       continue;
     }
+    // Obstacles are solid, so phasing does not help.
+    const room = nearestObstacle(state.obstacles, state.clock, glider.nose.x, glider.nose.z) - GLIDER_SIZE;
+    if (glider.isPlayer) playerGap = Math.min(playerGap, room);
+    if (room < 0) {
+      crashed.add(glider);
+      continue;
+    }
     for (const other of state.gliders) {
       if (!other.alive) continue;
-      const solid = !glider.phaseTime && !other.phaseTime;
-      if (
-        glider.index < other.index &&
-        solid &&
-        Math.hypot(glider.x - other.x, glider.z - other.z) < GLIDER_HIT_DISTANCE
-      ) {
-        crashed.add(glider).add(other);
+      const gap = Math.hypot(glider.x - other.x, glider.z - other.z);
+      if (glider.dashTime > 0) {
+        if (other !== glider && gap < ABILITIES.threadcutter.hitDistance) crashed.add(other);
+      } else if (glider.index < other.index && !other.dashTime) {
+        const solid = !glider.phaseTime && !other.phaseTime;
+        if (solid && gap < GLIDER_HIT_DISTANCE) crashed.add(glider).add(other);
       }
+      if (glider.isPlayer && other.claimedTime > 0) continue;
       const { crossed, nearest } = checkRibbon(glider, other);
       if (glider.isPlayer) playerGap = Math.min(playerGap, nearest);
-      if (crossed) {
-        crashed.add(glider);
-        break;
-      }
+      // Ramming a rival counts first, so the end of its ribbon does not take the player down too.
+      if (!crossed || (glider.dashTime > 0 && crashed.has(other))) continue;
+      crashed.add(glider);
+      break;
     }
   }
   return { crashed, playerGap };
@@ -204,19 +222,26 @@ function collectFireflies(glider) {
     glider.trailLimit = Math.min(TRAIL.maxPoints - 4, glider.trailLimit + TRAIL.pointsPerFirefly);
     if (glider.isPlayer) {
       state.score += SCORE.firefly;
+      addSpecial(SPECIAL.fireflyGain);
       sound.sfx('orb');
     }
   }
 }
 
+function addSpecial(amount) {
+  state.special = Math.min(SPECIAL.max, state.special + amount);
+}
+
 /** Reward flying close to a ribbon. */
 function scorePlayer(player, gap, dt) {
-  const grazing = gap < GRAZE_DISTANCE && !player.phaseTime;
+  const grazing = gap < GRAZE_DISTANCE && !player.phaseTime && !player.dashTime;
   state.graze = lerp(state.graze, grazing ? 1 : 0, smoothing(9, dt));
   state.score += SCORE.perSecond * dt;
+  addSpecial(SPECIAL.perSecond * dt);
   if (!grazing) return;
   player.charge = Math.min(CHARGE.max, player.charge + CHARGE.grazeGain * dt);
   state.score += SCORE.grazePerSecond * dt;
+  addSpecial(SPECIAL.grazeGain * dt);
   emitSpark(
     player.x + random(1, -1),
     1.4,
@@ -232,6 +257,7 @@ function scorePlayer(player, gap, dt) {
 export function simulate(dt) {
   state.clock += dt;
   updateEdge(dt);
+  updateAbilities(dt);
 
   for (const glider of state.gliders) {
     if (glider.alive) {

@@ -4,60 +4,95 @@
     <meta charset="utf-8" />
     <title>Afterglow Drift</title>
     <meta name="description" content="A 3D light-trail survival game set in a neon city at night." />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600&family=Michroma&display=swap"
-    />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <link rel="stylesheet" href="/src/styles/main.css" />
   </head>
   <body>
     <canvas id="gl" aria-label="Game view"></canvas>
 
     <section id="title">
-      <div>
+      <header>
         <h1>Afterglow Drift</h1>
-        <p>
-          Your glider paints a ribbon of light across the flooded city. Ride up the curved walls, dive back down, and
-          don’t touch a ribbon. Be the last one glowing.
-        </p>
-      </div>
-      <div>
-        <div class="crafts" id="crafts" role="group" aria-label="Choose a glider"></div>
-        <p id="blurb"></p>
-        <div class="row">
-          <button class="go" id="start" disabled>Loading the city…</button
-          ><button id="snd" aria-pressed="true">Sound on</button><span id="best"></span>
+        <p id="best"></p>
+        <button id="snd" class="quiet" aria-pressed="true">Sound on</button>
+      </header>
+
+      <div id="sheet" aria-live="polite">
+        <h2 id="riderName"></h2>
+        <p id="craftText"></p>
+        <dl id="stats"></dl>
+        <div class="ability">
+          <img id="emblem" alt="" width="72" height="72" />
+          <div>
+            <h3 id="abilityName"></h3>
+            <p id="abilityText"></p>
+          </div>
         </div>
-        <p class="keys" id="keys">
-          <b>← →</b> or <b>A D</b> steer &nbsp; <b>↑</b> or <b>Shift</b> boost &nbsp; <b>Space</b> phase through ribbons
-          &nbsp; <b>C</b> camera &nbsp; <b>P</b> pause &nbsp; <b>M</b> sound
-        </p>
+        <button class="go" id="start" disabled>Loading the city…</button>
+        <p id="blurb"></p>
+      </div>
+
+      <div id="crafts" role="group" aria-label="Choose a rider"></div>
+
+      <footer id="keys">
+        <span><kbd>←</kbd><kbd>→</kbd> Steer</span>
+        <span><kbd>↑</kbd> Boost</span>
+        <span><kbd>Space</kbd> Phase through ribbons</span>
+        <span><kbd>E</kbd> Special</span>
+        <span><kbd>C</kbd> Camera</span>
+        <span><kbd>P</kbd> Pause</span>
+      </footer>
+    </section>
+
+    <div id="splash" aria-hidden="true" hidden></div>
+
+    <section id="hud" hidden>
+      <div class="score">
+        <strong id="score">0</strong>
+        <span><span id="heat">Heat 1</span><span id="lives" role="img"></span></span>
+      </div>
+      <div class="radar">
+        <button id="pz" class="quiet" aria-label="Pause">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3h3.4v14H5zM11.6 3H15v14h-3.4z" /></svg>
+        </button>
+        <canvas id="map" width="300" height="300" aria-label="Arena map"></canvas>
+        <div id="pips" role="img"></div>
+      </div>
+      <div class="notice">
+        <div id="msg" role="status"></div>
+        <div id="sub"></div>
+      </div>
+      <div class="charge">
+        <span id="barl">Charge</span>
+        <div id="bar"><i></i><u></u></div>
+      </div>
+      <button id="ts" aria-label="Use special ability">
+        <span class="face"><img id="face" alt="" /></span>
+        <span class="tag"><b id="specialName"></b><span id="speciall"></span></span>
+      </button>
+      <div id="touch" hidden>
+        <button id="tl" aria-label="Steer left">
+          <svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" /></svg>
+        </button>
+        <button id="tr" aria-label="Steer right">
+          <svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8" /></svg>
+        </button>
+        <button id="tp">Phase</button>
+        <button id="tb">Boost</button>
       </div>
     </section>
 
-    <section id="hud" hidden>
-      <div class="tl"><span id="heat">Heat 1</span><strong id="score">0</strong><span id="lives"></span></div>
-      <div class="tr">
-        <button id="pz">Pause</button>
-        <div id="pips"></div>
-        <canvas id="map" width="300" height="300" aria-label="Arena map"></canvas>
-      </div>
-      <div id="msg" role="status"></div>
-      <div id="sub"></div>
-      <div class="bc">
-        <div id="bar"><i></i><u></u></div>
-        <span id="barl">Charge</span>
-      </div>
-      <div id="touch" hidden>
-        <button id="tl" aria-label="Steer left">‹</button><button id="tr" aria-label="Steer right">›</button
-        ><button id="tp">Phase</button><button id="tb">Boost</button>
-      </div>
-    </section>
     <section id="panel" hidden>
-      <h2 id="ph"></h2>
-      <p id="pp"></p>
-      <div class="row"><button class="go" id="pa"></button><button id="pb">Change glider</button></div>
+      <img id="panelArt" alt="" />
+      <div class="card">
+        <h2 id="ph"></h2>
+        <dl id="pd"></dl>
+        <p id="pp"></p>
+        <div class="row">
+          <button class="go" id="pa"></button>
+          <button id="pb" class="quiet">Change rider</button>
+        </div>
+      </div>
     </section>
 
     <script type="module" src="/src/main.js"></script>

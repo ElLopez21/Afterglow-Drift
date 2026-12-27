@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { HAZE_COLOR, HEX_GLSL } from '../render/glsl.js';
+import { HEX_GLSL } from '../render/glsl.js';
 import { arenaUniforms, createMaterial } from '../render/materials.js';
 import { reflectionTarget, setWater } from '../render/postprocessing.js';
 import { scene } from '../render/renderer.js';
@@ -48,16 +48,16 @@ export function createWater() {
     float ln = smoothstep(.012+aa, .0, e)*exp(-d*.018);
     vec2 id = q-G;
     float lit = step(.93, h1(id+floor(t*.5)))*(1.-exp(-6.*e));
-    c += inside*(ln*vec3(.42, .2, .7)*(.35+.4*beat)+lit*vec3(.3, .12, .5)*.35*exp(-d*.02));
-    float pulse = exp(-abs(r-mod(t*36., 150.))*.35);
-    c += inside*pulse*vec3(.35, .12, .5)*.3;
+    c += inside*(ln*tintA*(.35+.4*beat)+lit*tintA*.7*.35*exp(-d*.02));
+    float pulse = exp(-abs(r-mod(t*36., RIM_DISTANCE))*.35);
+    c += inside*pulse*tintA*.75*.3;
     for(int i = 0;i<6;i++) {
       vec3 o = p-gp[i].xyz;
       float k = dot(o, o);
       c += gc[i]*gp[i].w*(exp(-k*.07)*.26+ln*exp(-k*.006)*.6);
     }
     c += vec3(1., .24, .5)*exp(-abs(r-lim)*2.)*.7*step(lim, FLOOR_RADIUS);
-    c = mix(c, ${HAZE_COLOR}*1.25, (1.-exp(-d*.0021))*.8);
+    c = mix(c, haze*1.25, (1.-exp(-d*.0021))*.8);
     gl_FragColor = vec4(c, 1.);
   }
 `,

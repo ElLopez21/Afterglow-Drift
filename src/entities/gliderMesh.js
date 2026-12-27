@@ -3,6 +3,7 @@ import { random } from '../core/math.js';
 import { createMaterial, GLOW } from '../render/materials.js';
 import { world } from '../render/renderer.js';
 import { HULLS } from './hulls.js';
+import { createRiderMesh } from './riderMesh.js';
 
 const HULL_VERTEX = /* glsl */ `
   uniform float ph, sd;
@@ -20,8 +21,8 @@ const HULL_VERTEX = /* glsl */ `
   }
 `;
 
-/** Build a hologram glider and add it to the world. */
-export function createGliderMesh(kind, col) {
+/** Build a hologram glider with its rider and add it to the world. */
+export function createGliderMesh(kind, col, isRival = false) {
   const G = new THREE.Group(),
     c = { value: new THREE.Color(col) },
     ph = { value: 0 },
@@ -101,10 +102,11 @@ export function createGliderMesh(kind, col) {
   );
   core.position.set(0, 0.2, -1.1);
   const hull = new THREE.Group();
-  hull.add(body, wire, core);
+  const rider = createRiderMesh(kind, u, isRival);
+  hull.add(body, wire, core, rider);
   hull.rotation.order = 'YXZ';
   G.add(hull, ring, beam);
-  G.userData = { hull, ph, ring };
+  G.userData = { hull, ph, ring, rider };
   G.position.y = 1.6;
   world.add(G);
   return G;

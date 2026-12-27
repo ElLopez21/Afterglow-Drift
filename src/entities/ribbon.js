@@ -19,7 +19,8 @@ export function createRibbon(col) {
   g.setAttribute('k', new THREE.BufferAttribute(K, 3).setUsage(THREE.DynamicDrawUsage));
   g.setAttribute('up', new THREE.BufferAttribute(N, 3).setUsage(THREE.DynamicDrawUsage));
   g.setIndex(ix);
-  const fade = { value: 1 },
+  const color = { value: new THREE.Color(col) },
+    fade = { value: 1 },
     m = new THREE.Mesh(
       g,
       createMaterial(
@@ -55,13 +56,13 @@ export function createRibbon(col) {
     gl_FragColor = vec4(o*tail, 1.);
   }
 `,
-        { c: { value: new THREE.Color(col) }, fade },
+        { c: color, fade },
         GLOW,
       ),
     );
   m.frustumCulled = false;
   world.add(m);
-  return { mesh: m, positions: P, info: K, normals: N, fade };
+  return { mesh: m, positions: P, info: K, normals: N, fade, color };
 }
 
 /** Rebuild the ribbon from the glider's trail points. */

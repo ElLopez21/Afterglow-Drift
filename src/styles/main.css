@@ -1,10 +1,24 @@
+@import '@fontsource/chakra-petch/latin-400.css';
+@import '@fontsource/chakra-petch/latin-600.css';
+@import '@fontsource/michroma/latin-400.css';
+
+/*
+ * The whole interface takes its colour from the chosen rider: --rider and --rider-deep
+ * are set in controls.js. The one shape that repeats is the slanted edge, --slant,
+ * which marks things that belong to a rider: her tile, her button and her meter.
+ */
 :root {
   color-scheme: dark;
-  --bg: #0b0618;
-  --ink: #f6f0ff;
-  --dim: #c3b4e0;
-  --me: #d6ff3d;
-  --rose: #ff3d8b;
+  --night: #0f0822;
+  --plum: #1d123b;
+  --edge: #51408a;
+  --ink: #f7f2ff;
+  --dim: #bfb1de;
+  --rider: #35d6c1;
+  --rider-deep: #27407f;
+  --slant: -12deg;
+  --gap: clamp(16px, 3vw, 40px);
+  --display: Michroma, 'Chakra Petch', sans-serif;
 }
 * {
   box-sizing: border-box;
@@ -16,7 +30,7 @@ body {
 }
 body {
   margin: 0;
-  background: var(--bg);
+  background: var(--night);
   color: var(--ink);
   font:
     16px/1.5 'Chakra Petch',
@@ -28,42 +42,20 @@ body {
   touch-action: none;
 }
 h1,
-h2 {
-  font-family: Michroma, 'Chakra Petch', sans-serif;
-  font-weight: 400;
-  line-height: 1.08;
+h2,
+h3,
+p,
+dl,
+dd {
   margin: 0;
+}
+h1,
+h2,
+h3 {
+  font-family: var(--display);
+  font-weight: 400;
+  line-height: 1.12;
   text-wrap: balance;
-}
-button {
-  font:
-    600 16px 'Chakra Petch',
-    system-ui,
-    sans-serif;
-  color: var(--ink);
-  background: #1d1138cc;
-  border: 1px solid #6b52a5;
-  border-radius: 4px;
-  min-height: 44px;
-  padding: 8px 18px;
-  cursor: pointer;
-}
-button:hover {
-  background: #2e1c56;
-}
-button:focus-visible {
-  outline: 3px solid #fff;
-  outline-offset: 2px;
-}
-.go {
-  background: var(--me);
-  color: #141a00;
-  border-color: var(--me);
-  font-size: 18px;
-  padding: 10px 28px;
-}
-.go:hover {
-  background: #ebff9a;
 }
 [hidden] {
   display: none !important;
@@ -75,6 +67,678 @@ button:focus-visible {
   height: 100%;
   display: block;
 }
+
+/* Buttons */
+button {
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
+}
+.go {
+  position: relative;
+  z-index: 0;
+  min-height: 54px;
+  padding: 0 38px;
+  font-size: 19px;
+  color: #140a22;
+}
+.go::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--rider);
+  transform: skewX(var(--slant));
+  transition: inset 0.12s;
+}
+.go:hover::before {
+  inset: 0 -7px;
+}
+.go:active::before {
+  inset: 2px 3px;
+}
+.go:disabled {
+  color: var(--dim);
+  cursor: default;
+}
+.go:disabled::before {
+  inset: 0;
+  background: var(--plum);
+}
+.quiet {
+  min-height: 44px;
+  padding: 0 14px;
+  color: var(--dim);
+}
+.quiet:hover {
+  color: var(--ink);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+}
+
+/* Title: rider sheet on the left, her glider in the scene, line-up on the right */
+#title {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template:
+    'head head' auto
+    'sheet crafts' 1fr
+    'keys keys' auto / minmax(300px, 400px) 1fr;
+  gap: 16px var(--gap);
+  padding: clamp(14px, 2.6vw, 32px) var(--gap);
+  overflow-y: auto;
+  touch-action: pan-y;
+  background: linear-gradient(90deg, #0f0822f2 0%, #0f0822c9 26%, #0f082200 56%);
+}
+#title header {
+  grid-area: head;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+#title h1 {
+  font-size: clamp(17px, 1.7vw, 22px);
+  margin-right: auto;
+}
+#best {
+  color: var(--dim);
+}
+#sheet {
+  grid-area: sheet;
+  align-self: center;
+}
+#sheet h2 {
+  font-size: clamp(44px, 6vw, 80px);
+  margin-left: -0.05em;
+  color: var(--rider);
+}
+#craftText {
+  margin-top: 10px;
+  font-size: 18px;
+}
+#stats {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 6px 18px;
+  margin: 22px 0;
+  max-width: 330px;
+}
+#stats dt {
+  color: var(--dim);
+}
+#stats dd {
+  display: flex;
+  gap: 5px;
+  padding: 0 4px;
+}
+#stats i {
+  flex: 1;
+  height: 9px;
+  background: #ffffff24;
+  transform: skewX(var(--slant));
+}
+#stats i.on {
+  background: var(--rider);
+}
+.ability {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  margin-bottom: 26px;
+}
+.ability img {
+  flex: none;
+}
+.ability h3 {
+  font-size: 18px;
+  margin-bottom: 4px;
+}
+.ability p {
+  max-width: 34ch;
+  line-height: 1.4;
+}
+#blurb:empty {
+  display: none;
+}
+#blurb {
+  margin-top: 14px;
+}
+#crafts {
+  grid-area: crafts;
+  align-self: end;
+  justify-self: end;
+  display: flex;
+  gap: 12px;
+  padding-right: 22px;
+}
+.tile {
+  position: relative;
+  width: clamp(92px, 10.5vw, 148px);
+  aspect-ratio: 3 / 4;
+  transform: skewX(var(--slant));
+  overflow: hidden;
+  background: linear-gradient(var(--deep), var(--tone));
+  filter: saturate(0.45) brightness(0.6);
+  transition:
+    filter 0.15s,
+    transform 0.15s;
+}
+.tile img {
+  position: absolute;
+  left: 50%;
+  top: 6%;
+  height: 118%;
+  transform: translateX(-50%) skewX(calc(var(--slant) * -1));
+}
+.tile span {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 18px 6px 5px;
+  background: linear-gradient(#0f082200, #0f0822d9);
+}
+.tile span b {
+  display: block;
+  transform: skewX(calc(var(--slant) * -1));
+}
+.tile:hover {
+  filter: saturate(0.8) brightness(0.85);
+}
+.tile[aria-pressed='true'] {
+  filter: none;
+  transform: skewX(var(--slant)) translateY(-14px);
+  box-shadow: inset 0 0 0 3px var(--tone);
+}
+#keys {
+  grid-area: keys;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+  color: var(--dim);
+  font-size: 15px;
+}
+kbd {
+  display: inline-block;
+  min-width: 26px;
+  margin-right: 5px;
+  padding: 0 7px;
+  font: inherit;
+  font-weight: 600;
+  line-height: 24px;
+  text-align: center;
+  color: var(--ink);
+  background: var(--plum);
+  border: 1px solid var(--edge);
+  border-bottom-width: 3px;
+  border-radius: 5px;
+}
+
+/* In the race: score, radar, charge and the rider's badge, one to each corner of attention */
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  text-shadow: 0 1px 8px #0f0822;
+}
+#hud button {
+  pointer-events: auto;
+}
+.score {
+  position: absolute;
+  left: var(--gap);
+  top: clamp(14px, 2.4vw, 28px);
+}
+.score strong {
+  display: block;
+  font: 400 clamp(26px, 3vw, 38px) / 1.1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+.score > span {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 6px;
+  font-size: 17px;
+}
+#lives {
+  display: flex;
+  gap: 6px;
+}
+#lives i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #ffe7a8;
+  box-shadow: 0 0 10px #ffce5c;
+}
+#lives i.x {
+  background: none;
+  box-shadow: inset 0 0 0 2px #ffffff55;
+}
+.radar {
+  position: absolute;
+  right: var(--gap);
+  top: clamp(14px, 2.4vw, 28px);
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-items: center;
+  column-gap: 10px;
+}
+.radar svg {
+  display: block;
+  width: 22px;
+  fill: currentColor;
+}
+#pz {
+  width: 44px;
+  padding: 0 11px;
+  color: var(--ink);
+}
+#map {
+  width: clamp(96px, 13vw, 148px);
+  height: clamp(96px, 13vw, 148px);
+  display: block;
+}
+#pips {
+  grid-column: 2;
+  display: flex;
+  gap: 7px;
+  margin-top: 8px;
+}
+#pips i {
+  width: 14px;
+  height: 14px;
+  clip-path: polygon(50% 0, 100% 100%, 50% 72%, 0 100%);
+  background: var(--c);
+}
+#pips i.x {
+  opacity: 0.22;
+}
+.notice {
+  position: absolute;
+  inset: 22% 16px auto;
+  text-align: center;
+}
+#msg {
+  font: 400 clamp(32px, 6vw, 60px) / 1.1 var(--display);
+}
+#sub {
+  margin-top: 8px;
+  font-size: 19px;
+}
+.charge {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(18px, 3vw, 32px);
+  width: min(360px, 34vw);
+  transform: translateX(-50%);
+  text-align: center;
+}
+#bar {
+  position: relative;
+  height: 10px;
+  margin-top: 4px;
+  background: #0f0822b8;
+  box-shadow: 0 0 0 1px #ffffff40;
+  transform: skewX(var(--slant));
+  overflow: hidden;
+}
+#bar i {
+  position: absolute;
+  inset: 0;
+  background: #d6ff3d;
+  transform-origin: 0 0;
+}
+#bar u {
+  position: absolute;
+  inset: 0 auto 0 35%;
+  width: 2px;
+  background: var(--night);
+}
+#ts {
+  position: absolute;
+  left: var(--gap);
+  bottom: clamp(14px, 2.4vw, 26px);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  transition: transform 0.18s;
+}
+#ts .face {
+  --size: clamp(72px, 7.4vw, 96px);
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+  padding: 6px;
+  border-radius: 50%;
+  background: conic-gradient(var(--rider) calc(var(--fill, 0) * 1turn), #0f0822b8 0);
+  box-shadow: 0 0 0 1px #ffffff40;
+}
+#ts img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: 40% 20%;
+  background: linear-gradient(var(--rider-deep), var(--night));
+  filter: saturate(0.35) brightness(0.65);
+}
+#ts b {
+  display: block;
+  font: 400 15px / 1.3 var(--display);
+}
+#ts.ready img {
+  filter: none;
+}
+#ts.ready b {
+  color: var(--rider);
+}
+#ts.ready .face {
+  box-shadow: 0 0 26px var(--rider);
+  animation: ready 0.8s ease-in-out infinite alternate;
+}
+@keyframes ready {
+  to {
+    box-shadow: 0 0 6px var(--rider);
+  }
+}
+/* She jumps out of her badge and into the splash. */
+#splash:not([hidden]) + #hud #ts {
+  transform: translateY(170%);
+}
+
+/* Touch controls */
+#touch button {
+  position: absolute;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: #1d123bc4;
+  box-shadow: inset 0 0 0 1px #ffffff40;
+  touch-action: none;
+}
+#touch button:active {
+  background: var(--edge);
+}
+#touch svg {
+  width: 34px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#tl {
+  left: 16px;
+}
+#tr {
+  left: 110px;
+}
+#tp {
+  right: 110px;
+}
+#tb {
+  right: 16px;
+}
+body.touch #ts {
+  left: auto;
+  right: 16px;
+  bottom: calc(116px + env(safe-area-inset-bottom));
+  touch-action: none;
+}
+body.touch #ts .face {
+  --size: 84px;
+}
+body.touch #ts .tag {
+  display: none;
+}
+body.touch #splash:not([hidden]) + #hud #ts {
+  transform: none;
+}
+body.touch .charge {
+  bottom: calc(126px + env(safe-area-inset-bottom));
+}
+
+/* Paused and results */
+body:has(#panel:not([hidden])) :is(#hud, #splash) {
+  visibility: hidden;
+}
+#panel {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr minmax(320px, 1fr);
+  align-items: center;
+  gap: var(--gap);
+  padding: var(--gap);
+  overflow: hidden auto;
+  touch-action: pan-y;
+  background: linear-gradient(100deg, var(--rider-deep) 0 38%, #0f0822f5 38.2%);
+}
+#panelArt {
+  justify-self: center;
+  width: 100%;
+  height: calc(100vh - 2 * var(--gap));
+  object-fit: contain;
+}
+#panel h2 {
+  font-size: clamp(32px, 4.6vw, 58px);
+}
+#pd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 40px;
+  margin: 22px 0 16px;
+}
+#pd dt {
+  color: var(--dim);
+}
+#pd dd {
+  font: 400 clamp(20px, 2.2vw, 28px) / 1.3 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+#pp {
+  min-height: 1.5em;
+  margin-bottom: 22px;
+  color: var(--rider);
+  font-size: 18px;
+}
+#pp:empty {
+  display: none;
+}
+
+/* Splash art for special abilities. splash.js moves everything in here. */
+#splash {
+  --size: min(44vw, 62vh, 560px);
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  width: calc(var(--size) * 1.12);
+  height: calc(var(--size) * 1.1);
+  pointer-events: none;
+  clip-path: inset(-60% -40% 0 0);
+}
+#splash .shard {
+  position: absolute;
+  inset: 26% 0 0;
+  background:
+    radial-gradient(circle at 2px 2px, #ffffff38 1.6px, transparent 2px) 0 0 / 12px 12px,
+    linear-gradient(100deg, var(--b) 20%, var(--a));
+  clip-path: polygon(0 16%, 100% 0, 84% 100%, 0 100%);
+  opacity: 0.9;
+}
+#splash .figure {
+  position: absolute;
+  left: 3%;
+  bottom: 0;
+  width: var(--size);
+  transform-origin: 50% 100%;
+  filter: drop-shadow(-4px 0 0 #ff3d8b90) drop-shadow(4px 0 0 #2de0ff90);
+  /* Hologram scan lines over the figure only. */
+  -webkit-mask-image: repeating-linear-gradient(#000 0 3px, #000000d0 3px 5px);
+  mask-image: repeating-linear-gradient(#000 0 3px, #000000d0 3px 5px);
+}
+#splash svg {
+  display: block;
+  width: 100%;
+}
+/* On touch screens and tall windows, stay clear of the glider, the steering buttons and the meters. */
+body.touch #splash {
+  --size: min(30vw, 46vh);
+  bottom: 112px;
+}
+
+/* Tall windows: the glider sits between the rider sheet and the line-up */
+@media (max-aspect-ratio: 1/1) {
+  #title {
+    grid-template: 'head' auto 'crafts' auto 'space' minmax(150px, 1fr) 'sheet' auto 'keys' auto / 1fr;
+    gap: 12px;
+    background: linear-gradient(#0f0822d9, #0f082200 34%, #0f082200 42%, #0f0822f2 62%);
+  }
+  #crafts {
+    justify-self: stretch;
+    gap: 10px;
+    padding: 14px 14px 0;
+  }
+  .tile {
+    flex: 1;
+    aspect-ratio: 1;
+  }
+  .tile img {
+    top: -22%;
+    height: 150%;
+  }
+  .tile[aria-pressed='true'] {
+    transform: skewX(var(--slant)) translateY(-6px);
+  }
+  #sheet {
+    align-self: end;
+  }
+  #sheet h2 {
+    font-size: 38px;
+  }
+  #craftText {
+    margin-top: 4px;
+    font-size: 16px;
+  }
+  #stats {
+    margin: 10px 0;
+    gap: 2px 18px;
+  }
+  .ability {
+    margin-bottom: 14px;
+  }
+  .ability img {
+    width: 56px;
+    height: 56px;
+  }
+  #sheet .go {
+    width: calc(100% - 14px);
+    margin-left: 7px;
+  }
+  #keys {
+    font-size: 14px;
+    gap: 4px 16px;
+  }
+  .charge {
+    width: 46vw;
+  }
+  body.touch .charge {
+    left: 20px;
+    width: 52vw;
+    transform: none;
+    text-align: left;
+  }
+  #panel {
+    grid-template: minmax(0, 1fr) auto / 1fr;
+    background: linear-gradient(172deg, var(--rider-deep) 0 46%, #0f0822f5 46.2%);
+  }
+  #panelArt {
+    height: 46vh;
+  }
+  #splash,
+  body.touch #splash {
+    --size: min(54vw, 28vh);
+    top: 122px;
+    bottom: auto;
+  }
+}
+/* Short windows, such as a phone on its side */
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) {
+  #title {
+    gap: 4px var(--gap);
+    padding-block: 8px;
+  }
+  #sheet h2 {
+    font-size: 38px;
+  }
+  #craftText {
+    margin-top: 2px;
+    font-size: 16px;
+  }
+  #stats {
+    margin: 8px 0;
+    gap: 0 18px;
+  }
+  .ability {
+    margin-bottom: 12px;
+  }
+  .ability img {
+    width: 52px;
+    height: 52px;
+  }
+  .go {
+    min-height: 46px;
+  }
+  .touch #touch button,
+  .touch #ts .face {
+    --size: 72px;
+    width: 72px;
+    height: 72px;
+  }
+  .touch #tr {
+    left: 98px;
+  }
+  .touch #tp {
+    right: 98px;
+  }
+  body.touch #ts {
+    bottom: 100px;
+  }
+  body.touch .charge {
+    bottom: 22px;
+  }
+}
+@media (max-width: 430px) {
+  #touch button,
+  body.touch #ts .face {
+    --size: 76px;
+    width: 76px;
+    height: 76px;
+  }
+  #tr {
+    left: 100px;
+  }
+  #tp {
+    right: 100px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -82,212 +746,4 @@ button:focus-visible {
     animation: none !important;
     transition: none !important;
   }
-}
-
-#title,
-#panel {
-  position: fixed;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: clamp(18px, 4vw, 48px);
-  overflow-y: auto;
-  touch-action: pan-y;
-}
-#title {
-  background: linear-gradient(#0b0618b8, #0b061800 38%, #0b061800 52%, #0b0618e6);
-}
-#title h1 {
-  font-size: clamp(32px, 6vw, 52px);
-}
-#title p {
-  max-width: 44ch;
-  margin: 12px 0 0;
-  color: var(--ink);
-}
-.crafts {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 12px;
-}
-.crafts button[aria-pressed='true'] {
-  border-color: var(--me);
-  box-shadow: inset 0 0 0 1px var(--me);
-  color: var(--me);
-}
-#blurb {
-  margin: 0 0 14px !important;
-  min-height: 1.5em;
-}
-.row {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-  align-items: center;
-}
-.keys {
-  color: var(--dim);
-  font-size: 15px;
-  margin: 14px 0 0;
-}
-.keys b {
-  color: var(--ink);
-  font-weight: 600;
-}
-
-#hud {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  padding: clamp(12px, 2vw, 24px);
-  text-shadow: 0 1px 6px #000;
-}
-#hud button {
-  pointer-events: auto;
-}
-.tl {
-  position: absolute;
-  left: clamp(12px, 2vw, 24px);
-  top: clamp(12px, 2vw, 24px);
-}
-.tl strong {
-  display: block;
-  font:
-    400 26px/1.1 Michroma,
-    sans-serif;
-  font-variant-numeric: tabular-nums;
-}
-.tr {
-  position: absolute;
-  right: clamp(12px, 2vw, 24px);
-  top: clamp(12px, 2vw, 24px);
-  text-align: right;
-}
-#pips {
-  display: flex;
-  gap: 7px;
-  justify-content: flex-end;
-  margin: 6px 0 10px;
-}
-#pips i {
-  width: 18px;
-  height: 18px;
-  clip-path: polygon(50% 0, 100% 100%, 50% 72%, 0 100%);
-  background: var(--c);
-}
-#pips i.x {
-  opacity: 0.22;
-}
-#map {
-  width: clamp(92px, 15vw, 150px);
-  height: clamp(92px, 15vw, 150px);
-  display: block;
-  margin-left: auto;
-}
-.bc {
-  position: absolute;
-  left: 50%;
-  bottom: clamp(16px, 3vw, 30px);
-  width: min(340px, 46vw);
-  transform: translateX(-50%);
-  text-align: center;
-}
-#bar {
-  height: 12px;
-  border: 1px solid #b7a3e6;
-  background: #0b0618a0;
-  transform: skewX(-24deg);
-  position: relative;
-  overflow: hidden;
-}
-#bar i {
-  position: absolute;
-  inset: 0;
-  background: var(--me);
-  transform-origin: 0 0;
-}
-#bar u {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 35%;
-  width: 1px;
-  background: #fff;
-}
-#msg {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 24%;
-  text-align: center;
-  font:
-    400 clamp(30px, 6vw, 52px)/1.1 Michroma,
-    sans-serif;
-  padding: 0 16px;
-}
-#sub {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(24% + 68px);
-  text-align: center;
-  font-size: 18px;
-  padding: 0 16px;
-}
-#touch button {
-  position: absolute;
-  bottom: 20px;
-  width: 84px;
-  height: 84px;
-  border-radius: 50%;
-  padding: 0;
-  touch-action: none;
-}
-#tb {
-  right: 16px;
-}
-#tp {
-  right: 112px;
-}
-#tl {
-  left: 16px;
-}
-#tr {
-  left: 112px;
-}
-#touch #tl,
-#touch #tr {
-  font-size: 30px;
-}
-body.touch .bc {
-  bottom: 122px;
-}
-@media (max-width: 430px) {
-  #touch button {
-    width: 74px;
-    height: 74px;
-  }
-  #tp {
-    right: 98px;
-  }
-  #tr {
-    left: 98px;
-  }
-}
-#panel {
-  justify-content: center;
-  align-items: center;
-  text-align: center;
-  gap: 18px;
-  background: #0b0618c4;
-}
-#panel h2 {
-  font-size: clamp(30px, 5vw, 46px);
-}
-#panel p {
-  margin: 0;
-  font-size: 18px;
-  max-width: 46ch;
 }

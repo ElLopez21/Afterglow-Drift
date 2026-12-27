@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { WALL_RADIUS } from '../config.js';
 import { random, TAU } from '../core/math.js';
 import { createMaterial, GLOW } from '../render/materials.js';
 import { world } from '../render/renderer.js';
@@ -9,7 +10,7 @@ export function createTraffic() {
     p = new Float32Array(N * 2 * 4);
   for (let i = 0; i < N; i++) {
     const lane = i % 5,
-      r = [185, 215, 250, 290, 345][lane] + random(4),
+      r = WALL_RADIUS + [67, 97, 132, 172, 227][lane] + random(4),
       an = random(TAU),
       y = [30, 48, 66, 40, 85][lane] + random(3),
       w = ((lane % 2 ? 1 : -1) * (16 + lane * 3)) / r;

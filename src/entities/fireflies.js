@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { FIREFLY_COUNT } from '../config.js';
 import { lift } from '../core/arena.js';
 import { random, TAU } from '../core/math.js';
+import { nearestObstacle } from '../core/obstacles.js';
+import { state } from '../core/state.js';
 import { arenaUniforms, GLOW } from '../render/materials.js';
 import { uniforms, world } from '../render/renderer.js';
 
@@ -23,12 +25,15 @@ function createFirefly() {
 
 export const fireflies = Array.from({ length: FIREFLY_COUNT }, createFirefly);
 
-/** Move a firefly somewhere random inside the current edge. */
+/** Move a firefly somewhere random inside the current edge, clear of the obstacles. */
 export function placeFirefly(firefly) {
-  const angle = random(TAU);
-  const distance = Math.sqrt(random()) * arenaUniforms.lim.value * 0.85;
-  firefly.x = Math.cos(angle) * distance;
-  firefly.z = Math.sin(angle) * distance;
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const angle = random(TAU);
+    const distance = Math.sqrt(random()) * arenaUniforms.lim.value * 0.85;
+    firefly.x = Math.cos(angle) * distance;
+    firefly.z = Math.sin(angle) * distance;
+    if (nearestObstacle(state.obstacles, state.clock, firefly.x, firefly.z) > 5) return;
+  }
 }
 
 export function updateFireflies(visible) {
