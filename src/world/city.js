@@ -1,20 +1,20 @@
 import * as THREE from 'three';
+import { WALL_RADIUS } from '../config.js';
 import { random, TAU } from '../core/math.js';
-import { HAZE_COLOR } from '../render/glsl.js';
 import { createMaterial } from '../render/materials.js';
 import { world } from '../render/renderer.js';
 
 /** Skyline of instanced buildings. Windows and neon edges are drawn in the shader. */
 export function createCity() {
-  const N = 430,
+  const N = 500,
     g = new THREE.InstancedBufferGeometry().copy(new THREE.BoxGeometry(1, 1, 1));
   const a = new Float32Array(N * 4),
     b = new Float32Array(N * 4);
   for (let i = 0; i < N; i++) {
-    const near = i < 130,
+    const near = i < 165,
       an = random(TAU),
-      r = near ? random(205, 170) : random(520, 215),
-      h = near ? random(38, 9) : random(1) ** 2 * 150 + 28;
+      r = WALL_RADIUS + (near ? random(87, 52) : random(402, 97)),
+      h = near ? random(42, 9) : random(1) ** 2 * 150 + 28;
     a.set([Math.cos(an) * r, Math.sin(an) * r, random(30, 12), h], i * 4);
     b.set([random(30, 12), -an + (random() < 0.3 ? 0.4 : 0), random(), random()], i * 4);
   }
@@ -76,7 +76,7 @@ export function createCity() {
       }
     }
     float fg = 1.-exp(-d*.0021);
-    c = mix(c, ${HAZE_COLOR}*(1.6-smoothstep(0., 130., abs(p.y))), fg*.85);
+    c = mix(c, haze*(1.6-smoothstep(0., 130., abs(p.y))), fg*.85);
     gl_FragColor = vec4(c, 1.);
   }
 `,

@@ -5,7 +5,7 @@ import { world } from '../render/renderer.js';
 
 /** Glowing lanterns around the rim. */
 export function createLanterns() {
-  const N = 36,
+  const N = 52,
     s = new THREE.InstancedMesh(
       new THREE.CylinderGeometry(0.16, 0.3, 9, 6),
       new THREE.MeshBasicMaterial({ color: '#2a1a4a' }),

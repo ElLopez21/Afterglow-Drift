@@ -5,7 +5,7 @@ import { clamp } from '../core/math.js';
 const held = {
   keyboard: { left: 0, right: 0, boost: 0 },
   touch: { left: 0, right: 0, boost: 0 },
-  gamepad: { steer: 0, boost: false, action: false },
+  gamepad: { steer: 0, boost: false, action: false, special: false },
 };
 
 export const input = {
@@ -25,8 +25,8 @@ export const input = {
   },
 };
 
-/** Read the first connected gamepad. Calls `onAction` when its main button is pressed. */
-export function readGamepad(onAction) {
+/** Read the first connected gamepad. Calls `onAction` for its main button and `onSpecial` for its top one. */
+export function readGamepad(onAction, onSpecial) {
   let pad = null;
   try {
     pad = [...navigator.getGamepads()].find(Boolean);
@@ -35,7 +35,7 @@ export function readGamepad(onAction) {
   }
   const { gamepad } = held;
   if (!pad) {
-    Object.assign(gamepad, { steer: 0, boost: false, action: false });
+    Object.assign(gamepad, { steer: 0, boost: false, action: false, special: false });
     return;
   }
   const pressed = (button) => Boolean(pad.buttons[button]?.pressed);
@@ -45,4 +45,7 @@ export function readGamepad(onAction) {
   const action = pressed(0);
   if (action && !gamepad.action) onAction();
   gamepad.action = action;
+  const special = pressed(3);
+  if (special && !gamepad.special) onSpecial();
+  gamepad.special = special;
 }

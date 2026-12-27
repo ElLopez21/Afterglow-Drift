@@ -35,9 +35,17 @@ export function resetCamera() {
 function orbitShowcase() {
   const angle = uniforms.t.value * (prefersReducedMotion ? 0 : 0.1) - 0.2;
   const portrait = innerHeight > innerWidth;
-  const radius = portrait ? 10.5 : 7.4;
-  position.set(Math.sin(angle) * radius, 4.6, -Math.cos(angle) * radius);
-  target.set(0, portrait ? 2.4 : 2.9, 0);
+  const radius = portrait ? 10.5 : 6.6;
+  position.set(Math.sin(angle) * radius, 3.7, -Math.cos(angle) * radius);
+  target.set(0, portrait ? 1.3 : 1.85, 0);
+  if (!portrait) {
+    // Slide the view sideways, so the glider sits to the right of the rider sheet.
+    const shift = 1.7;
+    position.x += Math.cos(angle) * shift;
+    position.z += Math.sin(angle) * shift;
+    target.x += Math.cos(angle) * shift;
+    target.z += Math.sin(angle) * shift;
+  }
   up.set(0, 1, 0);
   fov = 60;
   arenaUniforms.me.value.set(0, 0, 0);

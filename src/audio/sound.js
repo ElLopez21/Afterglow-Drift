@@ -1,19 +1,46 @@
+import musicUrl from '../assets/music.mp3';
+import voice0 from '../assets/voice-0.mp3';
+import voice1 from '../assets/voice-1.mp3';
+import voice2 from '../assets/voice-2.mp3';
 import { load, save } from '../core/storage.js';
 
-/** Music and effects, all synthesised with Web Audio. There are no audio files. */
-const BPM = 126;
+/** The music track, the riders' voices, and effects synthesised with Web Audio. */
 const MASTER_VOLUME = 0.55;
+/** The song's own quiet lead-in and tail, skipped so it loops without a hole. In seconds. */
+const MUSIC_START = 0.3;
+const MUSIC_END = 177.9;
+/** Volume and brightness by `level`: 0 is muffled, for menus and crashes. 1 and 2 are racing. */
+const MIX = [
+  { volume: 0.5, cutoff: 750 },
+  { volume: 0.85, cutoff: 20000 },
+  { volume: 1, cutoff: 20000 },
+];
+/** How far the music drops while a rider speaks. */
+const VOICE_DUCK = 0.3;
+const VOICE_VOLUME = 1.7;
+
+/** Loudness from 0 to 1 of whatever an analyser hears, between two of its frequency bins. */
+function loudness(analyser, from, to) {
+  if (!analyser) return 0;
+  const bins = (analyser.bins ??= new Uint8Array(analyser.frequencyBinCount));
+  analyser.getByteFrequencyData(bins);
+  let total = 0;
+  for (let i = from; i < to; i++) total += bins[i];
+  return total / (to - from) / 255;
+}
 
 export const sound = {
   on: load('sound', true),
   ctx: null,
-  step: 0,
-  next: 0,
-  /** Music intensity: 0 calm, 1 driving, 2 full. */ level: 0,
+  /** Music intensity, an index into MIX. */
+  level: 0,
+  /** One recorded line per rider, in the same order as RIDERS. */
+  voices: [],
+  speaking: null,
   /** Browsers only allow audio after a click, so call this from one. */
   init() {
     if (this.ctx) {
-      this.ctx.resume();
+      if (!document.hidden) this.ctx.resume();
       return;
     }
     const A = window.AudioContext || window.webkitAudioContext;
@@ -24,15 +51,13 @@ export const sound = {
     this.out.gain.value = this.on ? MASTER_VOLUME : 0;
     this.out.connect(comp);
     comp.connect(c.destination);
-    this.duck = c.createGain();
-    this.duck.connect(this.out);
     this.echo = c.createDelay(1);
     this.echo.delayTime.value = 0.357;
     const fb = c.createGain();
     fb.gain.value = 0.42;
     this.echo.connect(fb);
     fb.connect(this.echo);
-    this.echo.connect(this.duck);
+    this.echo.connect(this.out);
     const n = (this.noise = c.createBuffer(1, c.sampleRate, c.sampleRate)),
       d = n.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -46,8 +71,12 @@ export const sound = {
     this.humF.connect(this.humG);
     this.humG.connect(this.out);
     this.hum.start();
-    this.next = c.currentTime + 0.1;
-    setInterval(() => this.tick(), 30);
+    this.startMusic();
+    this.loadVoices();
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) c.suspend();
+      else c.resume();
+    });
   },
   /** One synth note: oscillator, decay, optional filter sweep. */
   tone(t, f, len, type, vol, dest, cut, f2) {
@@ -88,50 +117,87 @@ export const sound = {
     s.start(t, Math.random() * 0.4);
     s.stop(t + len + 0.02);
   },
-  /** Schedule every sixteenth note due in the next moment. */
-  tick() {
+  /** Stream the track through a filter and a volume that the game can move. */
+  startMusic() {
     const c = this.ctx;
-    if (c.state !== 'running') return;
-    if (this.next < c.currentTime - 0.2) this.next = c.currentTime + 0.05;
-    while (this.next < c.currentTime + 0.12) {
-      this.note(this.step++, this.next);
-      this.next += 60 / BPM / 4;
-    }
+    const music = (this.music = new Audio(musicUrl));
+    music.loop = true;
+    music.currentTime = MUSIC_START;
+    this.musicFilter = c.createBiquadFilter();
+    this.musicFilter.type = 'lowpass';
+    this.musicFilter.frequency.value = MIX[0].cutoff;
+    this.musicGain = c.createGain();
+    this.musicGain.gain.value = 0;
+    this.musicMeter = c.createAnalyser();
+    this.musicMeter.fftSize = 1024;
+    this.musicMeter.smoothingTimeConstant = 0.5;
+    const source = c.createMediaElementSource(music);
+    source.connect(this.musicMeter);
+    source.connect(this.musicFilter);
+    this.musicFilter.connect(this.musicGain);
+    this.musicGain.connect(this.out);
+    music.play().catch((error) => console.warn('The music could not start.', error));
   },
-  /** All the music: what plays on sixteenth note `s`. */
-  note(s, t) {
-    const n = s % 16,
-      bar = Math.floor(s / 16) % 8,
-      L = this.level,
-      hz = (m) => 440 * 2 ** ((m - 69) / 12);
-    const root = [38, 38, 41, 36, 38, 38, 34, 33][bar];
-    if (L > 0 && n % 4 === 0) {
-      this.tone(t, 150, 0.26, 'sine', 0.95, this.out, 0, 42);
-      const g = this.duck.gain;
-      g.cancelScheduledValues(t);
-      g.setValueAtTime(0.3, t);
-      g.linearRampToValueAtTime(1, t + 0.2);
-    }
-    if (L > 0 && n % 4 === 2) this.hiss(t, 0.09, 0.2, 'highpass', 8200);
-    if (L > 1 && n % 2 === 1) this.hiss(t, 0.035, 0.07, 'highpass', 10000);
-    if (L > 0 && (n === 4 || n === 12)) this.hiss(t, 0.16, 0.26, 'bandpass', 1700);
-    if ([1, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0][n])
-      this.tone(
-        t,
-        hz(root + (n === 11 ? 12 : n === 14 ? 7 : 0)),
-        0.17,
-        'sawtooth',
-        L ? 0.3 : 0.13,
-        this.duck,
-        L > 1 ? 1100 : 520,
-      );
-    if ((L !== 0 || n % 4 === 0) && (s * 5) % 8 < 3) {
-      const sc = [0, 3, 7, 10, 14, 15];
-      const f = hz(root + 36 + sc[(s * 7 + bar * 2) % 6]);
-      this.tone(t, f, 0.22, 'square', 0.045, this.echo, 2600);
-      this.tone(t, f, 0.14, 'square', 0.05, this.duck, 2200);
-    }
-    if (n === 0) for (const k of [0, 7, 10, 15]) this.tone(t, hz(root + 24 + k), 1.85, 'triangle', 0.05, this.duck);
+  async loadVoices() {
+    this.voiceMeter = this.ctx.createAnalyser();
+    this.voiceMeter.fftSize = 512;
+    this.voiceMeter.smoothingTimeConstant = 0.2;
+    this.voiceMeter.connect(this.out);
+    await Promise.all(
+      [voice0, voice1, voice2].map(async (url, index) => {
+        try {
+          const data = await (await fetch(url)).arrayBuffer();
+          this.voices[index] = await this.ctx.decodeAudioData(data);
+        } catch (error) {
+          console.warn('A voice line could not load.', error);
+        }
+      }),
+    );
+  },
+  /** Say a rider's line. Returns how long it lasts in seconds, or 0 if it is not ready. */
+  say(index) {
+    const buffer = this.voices[index];
+    if (!buffer) return 0;
+    this.hush();
+    const source = this.ctx.createBufferSource();
+    const gain = this.ctx.createGain();
+    gain.gain.value = VOICE_VOLUME;
+    source.buffer = buffer;
+    source.connect(gain);
+    gain.connect(this.voiceMeter);
+    source.onended = () => {
+      if (this.speaking === source) this.speaking = null;
+    };
+    source.start(this.ctx.currentTime + 0.12);
+    this.speaking = source;
+    return buffer.duration;
+  },
+  /** Cut a line short. */
+  hush() {
+    this.speaking?.stop();
+    this.speaking = null;
+  },
+  /** Freeze or continue a line, along with the game. */
+  holdVoice(held) {
+    if (this.speaking) this.speaking.playbackRate.value = held ? 0 : 1;
+  },
+  /** How loud the current line is right now, so her mouth can follow it. Null when nobody is speaking. */
+  mouth() {
+    return this.speaking && this.on ? loudness(this.voiceMeter, 2, 40) : null;
+  },
+  /** The bass in the music right now, so the city can pulse with it. Null when there is no music. */
+  bass() {
+    return this.music && !this.music.paused && this.on ? loudness(this.musicMeter, 1, 4) : null;
+  },
+  /** Ease the music towards the current level. Call every frame. */
+  update() {
+    if (!this.music) return;
+    if (this.music.currentTime > MUSIC_END) this.music.currentTime = MUSIC_START;
+    const { volume, cutoff } = MIX[this.level];
+    const now = this.ctx.currentTime;
+    const talking = this.speaking?.playbackRate.value > 0;
+    this.musicGain.gain.setTargetAtTime(volume * (talking ? VOICE_DUCK : 1), now, talking ? 0.05 : 0.25);
+    this.musicFilter.frequency.setTargetAtTime(cutoff, now, 0.15);
   },
   sfx(k) {
     if (!this.ctx) return;
@@ -150,6 +216,19 @@ export const sound = {
     if (k === 'pop') {
       this.hiss(t, 0.4, 0.25, 'bandpass', 900);
       this.tone(t, 500, 0.4, 'square', 0.1, this.echo, 1500, 80);
+    }
+    if (k === 'undertow') {
+      this.hiss(t, 1.1, 0.5, 'lowpass', 1400);
+      this.tone(t, 520, 1, 'sine', 0.35, this.echo, 0, 60);
+    }
+    if (k === 'lullaby')
+      [19, 15, 12, 7, 3].forEach((n, i) =>
+        this.tone(t + i * 0.13, 587 * 2 ** (n / 12), 0.6, 'triangle', 0.16, this.echo),
+      );
+    if (k === 'threadcutter') {
+      this.hiss(t, 0.12, 0.4, 'highpass', 5200);
+      this.hiss(t + 0.13, 0.5, 0.4, 'highpass', 3800);
+      this.tone(t, 180, 0.7, 'sawtooth', 0.25, this.echo, 3200, 1500);
     }
     if (k === 'tick') this.tone(t, 587, 0.12, 'square', 0.12, 0, 2400);
     if (k === 'go') {

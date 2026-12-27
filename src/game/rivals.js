@@ -1,5 +1,6 @@
-import { CHARGE, PHASE } from '../config.js';
+import { ABILITIES, CHARGE, PHASE } from '../config.js';
 import { travel } from '../core/arena.js';
+import { castObstacles } from '../core/obstacles.js';
 import { clamp, lerp, random } from '../core/math.js';
 import { state } from '../core/state.js';
 import { fireflies } from '../entities/fireflies.js';
@@ -13,14 +14,23 @@ const LOOKAHEAD_STEP = 0.09;
 /** Newest trail points a glider ignores on its own ribbon, as array entries (2 per point). */
 export const OWN_TRAIL_SKIP = 16;
 
-/** Distance along a map direction to the first ribbon or the edge, up to `maxDistance`. */
-function castRay(glider, dx, dz, maxDistance, originX, originZ) {
+/** How wide a glider counts as when it meets an obstacle. */
+export const GLIDER_SIZE = 1.1;
+
+/**
+ * Distance along a map direction to the first ribbon, obstacle or the edge, up to `maxDistance`.
+ * `ahead` is how many seconds from now to look for obstacles, since many of them move.
+ */
+export function castRay(glider, dx, dz, maxDistance, originX, originZ, ahead = 0) {
   let nearest = maxDistance;
 
   const edge = arenaUniforms.lim.value;
   const b = originX * dx + originZ * dz;
   const discriminant = b * b - (originX * originX + originZ * originZ - edge * edge);
   if (discriminant > 0) nearest = Math.min(nearest, Math.max(0, -b + Math.sqrt(discriminant)));
+
+  const wary = GLIDER_SIZE + 1.2;
+  nearest = castObstacles(state.obstacles, state.clock + ahead, originX, originZ, dx, dz, nearest, wary);
 
   const testSegment = (ax, az, bx, bz) => {
     const ex = bx - ax;
@@ -36,6 +46,8 @@ function castRay(glider, dx, dz, maxDistance, originX, originZ) {
 
   for (const other of state.gliders) {
     if (!other.alive) continue;
+    // Ribbons this glider can fly through are not obstacles.
+    if (glider.isPlayer && other.claimedTime > 0) continue;
     const { trail } = other;
     const end = trail.length - (other === glider ? OWN_TRAIL_SKIP : 0);
     for (let i = 2; i < end; i += 2) {
@@ -68,14 +80,17 @@ function predict(glider, steer, steps) {
     heading += turn * glider.craft.turn * LOOKAHEAD_STEP;
     const next = travel(x, z, heading, glider.speed * LOOKAHEAD_STEP);
     const length = Math.hypot(next.x - x, next.z - z) || 0.01;
-    const clear = castRay(glider, (next.x - x) / length, (next.z - z) / length, length + 1.6, x, z);
+    const clear = castRay(glider, (next.x - x) / length, (next.z - z) / length, length + 1.6, x, z, i * LOOKAHEAD_STEP);
     if (clear < length + 1.6) return { x, z, travelled: travelled + clear, open: 0 };
     ({ x, z, heading } = next);
     travelled += length;
   }
   let open = 0;
   for (const offset of [-1, -0.4, 0, 0.4, 1]) {
-    open = Math.max(open, castRay(glider, Math.sin(heading + offset), Math.cos(heading + offset), 45, x, z));
+    open = Math.max(
+      open,
+      castRay(glider, Math.sin(heading + offset), Math.cos(heading + offset), 45, x, z, steps * LOOKAHEAD_STEP),
+    );
   }
   return { x, z, travelled, open };
 }
@@ -110,7 +125,8 @@ export function steerRival(glider, dt) {
   if (glider.thinkTimer > 0) return;
 
   const skill = glider.isPlayer ? 1 : clamp(0.35 + state.heat * 0.09, 0, 1);
-  glider.thinkTimer = lerp(0.15, 0.05, skill);
+  const drowsy = glider.drowsyTime > 0;
+  glider.thinkTimer = drowsy ? ABILITIES.lullaby.thinkDelay : lerp(0.15, 0.05, skill);
 
   const target = chooseTarget(glider);
   const steps = skill > 0.6 ? 17 : 13;
@@ -138,5 +154,6 @@ export function steerRival(glider, dt) {
     skill > 0.4;
 
   const insideEdge = Math.hypot(glider.x, glider.z) < arenaUniforms.lim.value - 9;
-  if (best.room < 11 && glider.charge >= PHASE.cost && insideEdge && Math.random() < skill * 0.7) startPhase(glider);
+  if (!drowsy && best.room < 11 && glider.charge >= PHASE.cost && insideEdge && Math.random() < skill * 0.7)
+    startPhase(glider);
 }

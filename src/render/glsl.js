@@ -11,9 +11,6 @@ export const DEFINES_GLSL = [
   .map(([name, value]) => '#define ' + name + ' ' + value.toFixed(4) + '\n')
   .join('');
 
-/** Colour that distant things fade into. */
-export const HAZE_COLOR = 'vec3(.13,.045,.22)';
-
 /** h1: hash. ns: smooth value noise. */
 export const NOISE_GLSL = `
 float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}

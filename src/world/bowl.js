@@ -81,7 +81,7 @@ export function createBowl() {
     float ln = smoothstep(.014+aa, 0., e);
     vec2 id = q-G;
     float lit = step(.94, h1(id+floor(t*.5)))*(1.-exp(-6.*e));
-    vec3 tint = mix(vec3(.42, .2, .75), vec3(.2, .6, .75), up);
+    vec3 tint = mix(tintA, tintB, up);
     vec3 c = vec3(.012, .006, .03)+tint*.03;
     c += ln*tint*(.2+.25*beat+.5*exp(-d*.02))*exp(-d*.006)+lit*tint*.16;
     float sh = fract(r/15.5-t*.12);

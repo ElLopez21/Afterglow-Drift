@@ -19,7 +19,7 @@ export function createSky() {
   void main() {
     vec3 n = normalize(d);
     float y = max(n.y, 0.);
-    vec3 c = mix(vec3(.42, .09, .36), vec3(.10, .035, .22), smoothstep(0., .22, y));
+    vec3 c = mix(horizon, haze*.8, smoothstep(0., .22, y));
     c = mix(c, vec3(.018, .012, .06), smoothstep(.15, .75, y));
     vec2 s = vec2(atan(n.z, n.x)*60., n.y*70.);
     float st = h1(floor(s));

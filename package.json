@@ -13,6 +13,8 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
+    "@fontsource/chakra-petch": "^6.0.0",
+    "@fontsource/michroma": "^6.0.0",
     "three": "0.160.0"
   },
   "devDependencies": {

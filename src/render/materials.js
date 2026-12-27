@@ -27,7 +27,7 @@ export const arenaUniforms = {
 };
 
 const VERTEX_HEADER = 'uniform float t, beat;\nuniform vec3 cam;\n';
-const FRAGMENT_HEADER = VERTEX_HEADER + 'uniform vec2 res;\n';
+const FRAGMENT_HEADER = VERTEX_HEADER + 'uniform vec2 res;\nuniform vec3 tintA, tintB, haze, horizon;\n';
 
 export function createMaterial(vertexShader, fragmentShader, extraUniforms = {}, options = {}) {
   return new THREE.ShaderMaterial({
